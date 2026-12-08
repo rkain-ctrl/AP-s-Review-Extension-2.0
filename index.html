@@ -1597,13 +1597,13 @@ $('#rvback').addEventListener('click',()=>{ if(RV.i>0){ RV.i--; RV.tmp=[]; rende
    A separate copy of the model with adjustable parts; the main model above is untouched.
 ===================================================================== */
 class XNeuron{
-  constructor(o={}){ this.p=Object.assign({gNa:3,gK:2.2,gL:0.5,ENa:60,EK:-90,EL:-70,ttx:false},o); this.t=0; this.V=this.p.EL; this.na='closed'; this.k=0; this.kT=0; this.tOpen=0; this.stims=[]; this.ap=0; }
+  constructor(o={}){ this.p=Object.assign({gNa:3,gK:2.2,gL:0.5,ENa:60,EK:-90,EL:-70,ttx:false,rec:0},o); this.t=0; this.V=this.p.EL; this.na='closed'; this.k=0; this.kT=0; this.tOpen=0; this.tRes=null; this.stims=[]; this.ap=0; }
   stim(a,d=0.3){ this.stims.push({t0:this.t,a,d}); }
   step(dt){ const p=this.p, reset=p.EL+0.5;
     if(!p.ttx){
       if(this.na==='closed' && this.V>=-55){ this.na='open'; this.tOpen=this.t; this.ap++; }
-      else if(this.na==='open' && (this.V>=30 || this.t-this.tOpen>=0.7)){ this.na='inactivated'; this.kT=1; }
-      else if(this.na==='inactivated' && this.V<=reset){ this.na='closed'; this.kT=0; }
+      else if(this.na==='open' && (this.V>=30 || this.t-this.tOpen>=0.7)){ this.na='inactivated'; this.kT=1; this.tRes=null; }
+      else if(this.na==='inactivated' && (this.tRes!==null || this.V<=reset)){ if(this.tRes===null) this.tRes=this.t; if(this.t-this.tRes>=p.rec){ this.na='closed'; this.kT=0; } }
     }
     this.k += (this.kT-this.k)*Math.min(1, dt/(this.kT>this.k?0.25:1.3));
     let I=0; for(const s of this.stims) if(this.t>=s.t0 && this.t<s.t0+s.d) I+=s.a/s.d;
@@ -1614,19 +1614,24 @@ class XNeuron{
 function xsim(p, amp=22, t1=14){ const n=new XNeuron(p), dt=0.005, pts=[]; let k=0;
   while(n.t<t1){ if(k===Math.round(1/dt)) n.stim(amp); n.step(dt); if(k%8===0) pts.push([n.t,n.V]); k++; }
   return {pts, ap:n.ap}; }
+function xtrain(p, times, amp, t1){ const n=new XNeuron(p), dt=0.005, ks=new Set(times.map(t=>Math.round(t/dt))), pts=[]; let k=0;
+  while(n.t<t1){ if(ks.has(k)) n.stim(amp); n.step(dt); if(k%8===0) pts.push([n.t,n.V]); k++; }
+  return {pts, ap:n.ap}; }
 const NORMAL={}, TTX={ttx:true}, TEA={gK:0.11};
+const SZ_T=[]; for(let t=1;t<29;t+=2) SZ_T.push(t);
+const SZ_AMP=8, SZ_HIK={EK:-80,EL:-62}, SZ_DRUG={EK:-80,EL:-62,rec:6};
 function traceSVG(traces, o={}){
-  const W=420,H=210,pl=46,pr=12,pt=14,pb=36,t1=o.t1||14,vMax=40,vMin=-92;
+  const W=420,H=210,pl=46,pr=12,pt=14,pb=36,t1=o.t1||14,vMax=o.vMax||40,vMin=-92;
   const X=t=>pl+t/t1*(W-pl-pr), Y=v=>pt+(vMax-v)/(vMax-vMin)*(H-pt-pb);
   let g=`<rect width="${W}" height="${H}" fill="#fff"/>`;
   [[30,'+30','#e2e8f0'],[0,'0','#e2e8f0'],[-55,'−55','#8a5cc7',"6 4"],[-70,'−70','#5b9bd5',"2 4"],[-90,'−90','#e2e8f0']].forEach(([v,l,c,d])=>{
     g+=`<path d="M${pl} ${Y(v)} L${W-pr} ${Y(v)}" stroke="${c}" stroke-width="${d?1.5:1}" ${d?`stroke-dasharray="${d}"`:''}/><text x="${pl-5}" y="${Y(v)+4}" font-size="11" text-anchor="end" fill="${d?c:'#4a5568'}">${l}</text>`; });
-  g+=`<text x="${W-pr-2}" y="${Y(-55)-4}" font-size="10" text-anchor="end" fill="#8a5cc7">threshold</text>`;
+  g+=`<text x="${o.thrAt!=null?X(o.thrAt):W-pr-2}" y="${Y(-55)-4}" font-size="10" text-anchor="${o.thrAt!=null?'middle':'end'}" fill="#8a5cc7">threshold</text>`;
   g+=`<path d="M${pl} ${pt-4} L${pl} ${H-pb} L${W-pr} ${H-pb}" stroke="#4a5568" stroke-width="1.5" fill="none"/>`;
-  for(let t=0;t<=t1;t+=2) g+=`<text x="${X(t)}" y="${H-pb+14}" font-size="10.5" text-anchor="middle" fill="#4a5568">${t}</text>`;
+  for(let t=0;t<=t1;t+=(o.tick||2)) g+=`<text x="${X(t)}" y="${H-pb+14}" font-size="10.5" text-anchor="middle" fill="#4a5568">${t}</text>`;
   g+=`<text x="${(pl+W)/2}" y="${H-6}" font-size="11.5" text-anchor="middle" fill="#1d2a44">Time (ms)</text>`;
   g+=`<text x="13" y="${(pt+H-pb)/2}" font-size="11.5" text-anchor="middle" fill="#1d2a44" transform="rotate(-90 13 ${(pt+H-pb)/2})">Membrane potential (mV)</text>`;
-  g+=`<text x="${X(1)}" y="${H-pb-4}" font-size="13" text-anchor="middle">⚡</text>`;
+  (o.stims||[1]).forEach(st=>{ g+=`<text x="${X(st)}" y="${H-pb-4}" font-size="${o.stims?10:13}" text-anchor="middle">⚡</text>`; });
   traces.forEach(tr=>{ const d=tr.pts.map(([t,v],k)=>`${k?'L':'M'}${X(t).toFixed(1)} ${Y(clamp(v,vMin,vMax)).toFixed(1)}`).join(' ');
     g+=`<path d="${d}" stroke="${tr.color}" stroke-width="${tr.w||3}" fill="none" stroke-linejoin="round" ${tr.dash?`stroke-dasharray="${tr.dash}"`:''}/>`; });
   const nl=traces.filter(t=>t.label).length; if(nl) g+=`<rect x="${W-pr-124}" y="${pt}" width="122" height="${nl*16+6}" rx="6" fill="#fff" opacity=".92" stroke="#e2e8f0"/>`;
@@ -1658,6 +1663,8 @@ function whereSVG(block){
   return `<svg viewBox="0 0 474 130" role="img" aria-label="Diagram of the three proteins showing which one is blocked" font-family="Atkinson Hyperlegible,sans-serif">${g}</svg>`;
 }
 const FIG = {
+  seizA: ()=>traceSVG([{pts:xtrain(NORMAL,SZ_T,SZ_AMP,30).pts,color:'#9aa3ae',dash:'5 4',label:'normal fluid'},{pts:xtrain(SZ_HIK,SZ_T,SZ_AMP,30).pts,color:'#c92a2a',label:'high K⁺ outside'}],{t1:30,tick:5,vMax:72,thrAt:5.8,stims:SZ_T,aria:'With normal fluid the small inputs stay below threshold and no APs fire; with high K⁺ outside rest sits near −62 mV and the same inputs fire four action potentials'}),
+  seizB: ()=>traceSVG([{pts:xtrain(SZ_HIK,SZ_T,SZ_AMP,30).pts,color:'#9aa3ae',dash:'5 4',label:'no medicine'},{pts:xtrain(SZ_DRUG,SZ_T,SZ_AMP,30).pts,color:'#0b6fa8',label:'with medicine'}],{t1:30,tick:5,vMax:72,thrAt:5.8,stims:SZ_T,aria:'With high K⁺ outside, the neuron fires four APs without the medicine and only two with it'}),
   ttx: ()=>traceSVG([{pts:xsim(NORMAL).pts,color:'#9aa3ae',dash:'5 4',label:'before TTX'},{pts:xsim(TTX).pts,color:'#7a5cd6',label:'with TTX'}],{aria:'Before TTX a full action potential; with TTX only a small bump past threshold that fades'}),
   tea: ()=>traceSVG([{pts:xsim(NORMAL).pts,color:'#9aa3ae',dash:'5 4',label:'before TEA'},{pts:xsim(TEA).pts,color:'#ef8a2f',label:'with TEA'}],{aria:'With TEA the action potential rises normally but falls slowly with almost no undershoot'}),
   pump:()=>{ const W=420,H=210,pl=46,pr=12,pt=14,pb=36,X=t=>pl+t/30*(W-pl-pr),Y=v=>pt+(-45-v)/(-45+75)*(H-pt-pb);
@@ -1731,6 +1738,21 @@ const EXT=[
    {q:'A company wants a medicine that makes overactive neurons (for example, during a seizure) fire less easily. Based on the lab, which kind of drug would work best, and why?',o:['One that makes rest more negative, so the membrane sits farther from threshold','One that makes rest less negative, so each AP finishes faster and uses less energy','One that blocks the pump, so the neuron saves ATP and calms down over time','One that makes K⁺ channels close faster, so the undershoot is shorter after each AP'],a:0,x:'Moving rest farther from −55 mV works like a built-in relative refractory period: a normal stimulus is no longer enough. Some real anti-seizure medicines work this way, by helping K⁺ channels stay open.',go:5}]}
 ];
 { const i5=EXT.findIndex(c=>c.sys); EXT.push(EXT.splice(i5,1)[0]); }
+// Case 6 is added after the reorder so it stays last and saved progress for Cases 1–5 keeps its place
+EXT.push({short:'Case 6 · Seizures',kick:'CASE 6 · WHEN NEURONS FIRE TOO MUCH',title:'Seizures and the action potential',
+  brief:`<p><b>Background.</b> A seizure is a burst of abnormal electrical activity in the brain: large groups of neurons fire far more action potentials than normal, all at the same time. Depending on where it happens, a seizure can cause shaking, staring, strange sensations or loss of awareness. <b>Epilepsy</b> is a condition of repeated seizures. Seizures have many causes; this case models two ideas that connect to the action potential.</p>
+   <p><b>Part A · Method.</b> Brain neurons constantly receive small graded inputs. Scientists modeled a brain neuron getting the same stream of small inputs (⚡ every 2 ms) in normal fluid and with extra K⁺ built up outside the neuron. Intense firing releases K⁺, and glial cells normally help clear it away.</p>
+   <p><b>Part A · Results.</b> In normal fluid, the inputs added up close to −55 mV but never reached it, and no APs fired. With high K⁺ outside, the neuron rested near −62 mV and the same inputs fired 4 APs in 30 ms (Figure 6A).</p>
+   <p><b>Part B.</b> Many anti-seizure medicines, such as phenytoin, act on the voltage-gated Na⁺ channels. They keep the inactivation gate closed longer, so each channel takes longer to reset after an AP. With the medicine, the high-K⁺ neuron fired only 2 APs (Figure 6B), and each AP that did fire looked normal.</p>`,
+  figs:[['seizA','Figure 6A. A brain neuron getting the same small inputs (⚡) in normal fluid and with high K⁺ outside. Simplified example data from the model.'],
+        ['seizB','Figure 6B. The high-K⁺ neuron from Figure 6A, without and with an anti-seizure medicine that slows Na⁺ channel reset. Simplified example data from the model.']],
+  qs:[
+   {q:"In Figure 6A, the same small inputs fire action potentials only when K⁺ is high outside the neuron. Which explanation best connects the data to the model?",o:["High K⁺ outside lowers the threshold to −70 mV, so the neuron fires at its normal resting potential","Extra K⁺ rushes into the neuron through its K⁺ channels and depolarizes it until it reaches +30 mV","A smaller K⁺ gradient means less K⁺ leaks out, so rest sits closer to −55 mV and small inputs reach it","High K⁺ outside makes every input bigger, so each graded potential turns into a full action potential"],a:2,x:"With more K⁺ outside, less K⁺ leaks out at rest, so the inside stays more positive (about −62 mV here). The threshold is still −55 mV, but now the same small inputs are enough to reach it. This is the High K⁺ outside condition from the what-if lab.",go:1},
+   {q:"In Figure 6A, the high-K⁺ neuron received 14 inputs but fired only 4 action potentials. Why didn't every input fire one?",o:["Each AP used up most of the Na⁺ gradient, so the neuron had to wait for the pump to refill it","Inputs that arrived during the refractory periods couldn't fire a new AP until the neuron recovered","The inputs got weaker over time because the receptors sending them stopped responding to the stimulus","The K⁺ outside was cleared away after each AP, so rest kept dropping back down to −70 mV"],a:1,x:"After each AP, the Na⁺ channels stay inactivated until the membrane gets back near rest (absolute refractory period), and the undershoot makes the next AP harder to start (relative refractory period). Inputs that land in those windows can't fire a new AP. Even in a seizure, the refractory periods set a top speed.",go:5},
+   {q:"Seizures often spread from one area of the brain to nearby areas. Using the model, which explanation best fits?",o:["Each AP gets bigger as the neuron keeps firing, so it pushes harder on the neurons around it","The blood–brain barrier opens during a seizure and lets the APs leak out into nearby tissue","Firing neurons lose their resting potential, so their extra Na⁺ flows straight into their neighbors","Rapid firing releases K⁺ that builds up around nearby neurons and moves their rest closer to threshold"],a:3,x:"Every AP lets K⁺ out of the neuron. When many neurons fire rapidly, K⁺ builds up in the fluid faster than glia can clear it. Neighboring neurons then rest closer to threshold (like Figure 6A), so they start firing too, and the activity spreads.",go:4},
+   {q:"The medicine in Figure 6B keeps Na⁺ channels inactivated longer after each AP. Why does that reduce the number of APs?",o:["It stretches out the absolute refractory period, so fewer APs can fit into the same amount of time","It blocks every Na⁺ channel the way TTX does, so the neuron can no longer start an action potential","It makes each AP smaller and weaker, so the signal no longer reaches the threshold of the next neuron","It moves the resting potential back to −70 mV, so the small inputs can no longer reach threshold"],a:0,x:"A new AP can't start until the Na⁺ channels reset. If they stay inactivated longer, the absolute refractory period lasts longer, so inputs that would have fired an AP land while the neuron can't respond. The APs that do fire are normal, so the medicine isn't blocking the channels like TTX.",go:4},
+   {q:"TTX (Case 1) and the anti-seizure medicine both act on voltage-gated Na⁺ channels. Why can the medicine be used as a treatment when TTX is deadly?",o:["The medicine acts only on brain neurons, while TTX acts only on the neurons that control breathing","The medicine raises the threshold so high that no AP can start, which is safer than plugging the channels","TTX blocks the channels completely, but the medicine only slows their reset, so slower firing still works","TTX also blocks the K⁺ channels and the pump, while the medicine leaves both of them working normally"],a:2,x:"TTX plugs the Na⁺ channels, so no APs fire anywhere it reaches, including the neurons that control breathing. The medicine only slows how fast the channels reset. A neuron firing at a normal, slower rate has time to reset between APs anyway, so the medicine mostly cuts the very rapid firing of a seizure.",go:3},
+   {q:"A seizure in the part of the brain that controls movement makes one arm jerk uncontrollably. Which path best explains the jerking?",o:["Afferent neurons carry the extra APs from the brain out to the arm, so the skeletal muscles contract","CNS neurons fire extra APs, and somatic efferent neurons carry those commands to the arm's skeletal muscles","Autonomic neurons carry the extra APs to the arm, because the jerking happens without any conscious control","Receptors in the arm fire extra APs on their own, so the muscles contract without involving the brain at all"],a:1,x:"The seizure starts in the CNS, where neurons fire far too many APs. Skeletal muscles are controlled by the somatic division, so efferent neurons carry those extra commands out to the arm, even though the movement is involuntary. Afferent neurons carry information toward the CNS, not away from it.",go:2}]});
 // what-if lab
 let labX={ttx:false,tea:false,pump:false,hik:false,weak:false};
 function labParams(s){ const p={}; if(s.ttx) p.ttx=true; if(s.tea) p.gK=0.11;
@@ -1767,6 +1789,7 @@ function renderExt(){
     $('#exBrief').querySelectorAll('.labsw button').forEach(b=>b.addEventListener('click',()=>{ const k=b.dataset.k; labX[k]=!labX[k]; renderExt(); }));
     $('#exBrief').querySelectorAll('.seg2 button').forEach(b=>b.addEventListener('click',()=>{ labX.weak=b.dataset.w==='1'; renderExt(); })); }
   else if(C.sys) $('#exBrief').innerHTML=`<div class="kick">${C.kick}</div><h3>${C.title}</h3>${C.brief}<figure>${systemSVG()}<figcaption>${C.figcap}</figcaption></figure>`;
+  else if(C.figs) $('#exBrief').innerHTML=`<div class="kick">${C.kick}</div><h3>${C.title}</h3>${C.brief}`+C.figs.map(([f,cap])=>`<figure>${FIG[f]()}<figcaption>${cap}</figcaption></figure>`).join('');
   else $('#exBrief').innerHTML=`<div class="kick">${C.kick}</div><h3>${C.title}</h3>${C.brief}<figure>${whereSVG(C.where)}<figcaption>Where the change acts on the model.</figcaption></figure><figure>${FIG[C.fig]()}<figcaption>${C.figcap}</figcaption></figure>`;
   const total=EXT.reduce((a,c)=>a+c.qs.length,0), score=Object.values(exA).filter(a=>a&&a.ok).length, last=exC===EXT.length-1&&exI===C.qs.length-1;
   $('#exQ').innerHTML=`<div class="exprog"><span>${C.short} · question ${exI+1} of ${C.qs.length}</span><span>Score ${score} of ${total}</span></div>
