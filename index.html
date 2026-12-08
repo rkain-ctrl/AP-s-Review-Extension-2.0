@@ -243,7 +243,7 @@ h3 small{font:400 12px "Atkinson Hyperlegible",sans-serif;color:var(--soft)}
 .cardfields{display:flex;gap:10px;align-items:end;margin:0 0 10px}
 .cardfields label{display:flex;flex-direction:column;font-size:13px;font-weight:700;color:var(--soft);gap:3px}
 .cardfields input{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;min-height:44px}
-.cardfields .nm{flex:1 1 auto;min-width:0}.cardfields .pd{width:84px;flex:none}.cardfields #cardClose{flex:none;min-height:44px}
+.cardfields .nm{flex:none;width:120px}.cardfields .pd{width:84px;flex:none}.cardfields .nm input{text-transform:uppercase}.cardfields #cardClose{margin-left:auto}.cardfields #cardClose{flex:none;min-height:44px}
 .rc{background:#fff;border:2px solid var(--ink);border-radius:16px;padding:14px 18px}
 .rchead{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;border-bottom:1px solid var(--line);padding-bottom:8px}
 .rckick{font:800 12px/1.2 Archivo,sans-serif;letter-spacing:.06em;color:var(--acc)}
@@ -578,7 +578,7 @@ kbd{font:700 13px "Atkinson Hyperlegible",sans-serif;border:1px solid var(--line
 
 <div class="modal" id="cardModal" hidden role="dialog" aria-modal="true" aria-labelledby="cardTtl">
   <div class="mbox cbox">
-    <div class="cardfields"><h2 id="cardTtl" class="sr">My results card</h2><label class="nm">Your name<input id="cardName" type="text" autocomplete="name" maxlength="40"></label><label class="pd">Period<input id="cardPer" type="text" inputmode="numeric" maxlength="4"></label><button id="cardClose" type="button" aria-label="Close">✕</button></div>
+    <div class="cardfields"><h2 id="cardTtl" class="sr">My results card</h2><label class="nm">Your initials<input id="cardName" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="4" placeholder="e.g. JR"></label><label class="pd">Period<input id="cardPer" type="text" inputmode="numeric" maxlength="4"></label><button id="cardClose" type="button" aria-label="Close">✕</button></div>
     <div id="cardBody"></div>
   </div>
 </div>
@@ -1867,10 +1867,10 @@ function cardData(){
 function level(t){ if(t.done<2) return ['n','Not enough answers']; const p=t.ok/t.done; return p>=0.8?['g','Strength']:p>=0.6?['y','Developing']:['r','Review this']; }
 const BARC={g:'#1f9d61',y:'#e0b400',r:'#d64545',n:'#b7c0cc'};
 let cardName='', cardPer='';
-try{ const cv=JSON.parse(localStorage.getItem('action-potential-card')||'{}'); cardName=cv.n||''; cardPer=cv.p||''; }catch(e){}
+try{ localStorage.removeItem('action-potential-card'); const cv=JSON.parse(localStorage.getItem('action-potential-card-v2')||'{}'); cardName=cv.n||''; cardPer=cv.p||''; }catch(e){}
 function renderCardHead(){
   const el=$('#rcName'); if(!el) return;
-  el.textContent=cardName.trim()||'Type your name above before you take a screenshot'; el.classList.toggle('empty',!cardName.trim());
+  el.textContent=cardName.trim().toUpperCase()||'Type your initials above before you take a screenshot'; el.classList.toggle('empty',!cardName.trim());
   $('#rcPer').textContent=cardPer.trim()?'Period '+cardPer.trim()+' · ':'';
 }
 function renderCard(){
@@ -1895,7 +1895,7 @@ function renderCard(){
   renderCardHead();
 }
 function openCard(){ $('#cardName').value=cardName; $('#cardPer').value=cardPer; renderCard(); $('#cardModal').hidden=false; (cardName?$('#cardClose'):$('#cardName')).focus(); }
-const saveCardId=()=>{ try{ localStorage.setItem('action-potential-card', JSON.stringify({n:cardName,p:cardPer})); }catch(e){} };
+const saveCardId=()=>{ try{ localStorage.setItem('action-potential-card-v2', JSON.stringify({n:cardName,p:cardPer})); }catch(e){} };
 $('#cardName').addEventListener('input',e=>{ cardName=e.target.value; renderCardHead(); saveCardId(); });
 $('#cardPer').addEventListener('input',e=>{ cardPer=e.target.value; renderCardHead(); saveCardId(); });
 document.addEventListener('click',e=>{ if(e.target.closest('.cardBtn')) openCard(); });
