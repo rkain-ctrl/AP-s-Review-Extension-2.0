@@ -238,6 +238,31 @@ h3 small{font:400 12px "Atkinson Hyperlegible",sans-serif;color:var(--soft)}
 .try{margin:0;padding-left:1.2em}
 .try li{margin-bottom:6px}
 .note{font-size:14px;color:var(--soft);border-left:3px solid var(--gold);padding-left:12px;margin:14px 0}
+.cbox{max-width:760px;padding:12px 16px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.cardfields{display:flex;gap:10px;align-items:end;margin:0 0 10px}
+.cardfields label{display:flex;flex-direction:column;font-size:13px;font-weight:700;color:var(--soft);gap:3px}
+.cardfields input{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;min-height:44px}
+.cardfields .nm{flex:1 1 auto;min-width:0}.cardfields .pd{width:84px;flex:none}.cardfields #cardClose{flex:none;min-height:44px}
+.rc{background:#fff;border:2px solid var(--ink);border-radius:16px;padding:14px 18px}
+.rchead{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;border-bottom:1px solid var(--line);padding-bottom:8px}
+.rckick{font:800 12px/1.2 Archivo,sans-serif;letter-spacing:.06em;color:var(--acc)}
+.rcname{font:800 clamp(20px,3vw,26px)/1.2 Archivo,sans-serif;margin-top:4px}
+.rcname.empty{color:var(--bad)}
+.rcmeta{font-size:13.5px;color:var(--soft);margin-top:2px}
+.rcbig{text-align:center;min-width:96px}.rcbig b{display:block;font:800 40px/1 Archivo,sans-serif}.rcbig small{font-size:12.5px;color:var(--soft)}
+.rcscores{display:flex;gap:8px 22px;flex-wrap:wrap;font-size:15px;margin:8px 0 2px}
+.rcwarn{background:#fdf2e3;border-left:4px solid var(--gold);border-radius:8px;padding:6px 10px;font-size:14px;margin:8px 0}
+.rctopics{width:100%;border-collapse:collapse;margin-top:8px;font-size:14.5px}
+.rctopics td{padding:3px 4px;border-top:1px solid #edf1f5;vertical-align:middle}
+.rctopics td.n{width:42%}.rctopics td.s{white-space:nowrap;text-align:right;width:64px;color:var(--soft)}
+.rcbar{height:10px;background:#edf1f5;border-radius:6px;overflow:hidden;min-width:60px}.rcbar i{display:block;height:100%;border-radius:6px}
+.chip{display:inline-block;font-size:12.5px;font-weight:700;border-radius:999px;padding:2px 9px;white-space:nowrap}
+.chip.g{background:#dff5e9;color:#137a48}.chip.y{background:#fdf0c4;color:#7a5c00}.chip.r{background:#fde3e3;color:#a32020}.chip.n{background:#eef1f5;color:#5a6680}
+.rcrev{margin-top:10px;font-size:14.5px}.rcrev p{margin:0 0 6px}
+.rcrev button{min-height:36px;margin:0 6px 6px 0;font-size:14px;padding:0 10px}
+.rcfoot{font-size:12px;color:var(--soft);margin-top:8px}
+@media (max-width:560px){.rctopics td.n{width:auto}.rcbig b{font-size:32px}}
 kbd{font:700 13px "Atkinson Hyperlegible",sans-serif;border:1px solid var(--line);border-radius:5px;padding:1px 6px;background:var(--bg);white-space:nowrap}
 [hidden]{display:none!important}
 .rfstages{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
@@ -540,7 +565,7 @@ kbd{font:700 13px "Atkinson Hyperlegible",sans-serif;border:1px solid var(--line
 <main class="revwrap" id="secE" hidden>
   <div class="ext">
     <div class="exhead">
-      <div><h2>Extension: alter the action potential</h2><p>Use the model to explain and predict what happens when something changes the channels, the pump or the ions, and connect it to the whole nervous system.</p></div>
+      <div><h2>Extension: alter the action potential</h2><p>Use the model to explain and predict what happens when something changes the channels, the pump or the ions, and connect it to the whole nervous system.</p><button type="button" class="cardBtn" style="margin-top:8px">📋 My results card</button></div>
       <div class="excases" id="exCases"></div>
     </div>
     <div class="exgrid">
@@ -551,6 +576,12 @@ kbd{font:700 13px "Atkinson Hyperlegible",sans-serif;border:1px solid var(--line
 </main>
 </div>
 
+<div class="modal" id="cardModal" hidden role="dialog" aria-modal="true" aria-labelledby="cardTtl">
+  <div class="mbox cbox">
+    <div class="cardfields"><h2 id="cardTtl" class="sr">My results card</h2><label class="nm">Your name<input id="cardName" type="text" autocomplete="name" maxlength="40"></label><label class="pd">Period<input id="cardPer" type="text" inputmode="numeric" maxlength="4"></label><button id="cardClose" type="button" aria-label="Close">✕</button></div>
+    <div id="cardBody"></div>
+  </div>
+</div>
 <div class="modal" id="keyModal" hidden role="dialog" aria-modal="true" aria-labelledby="keyTtl">
   <div class="mbox">
     <div class="mhead"><h2 id="keyTtl">Key &amp; tips</h2><button id="keyClose" type="button" aria-label="Close">✕</button></div>
@@ -1538,6 +1569,7 @@ function renderRev(){
       ${topics.length?`<p style="margin:0 0 4px">Steps to review:</p><div class="revsteps">${topics.map(s=>`<button type="button" data-s="${s}">Step ${s}: ${STEP_NAMES[s]}</button>`).join('')}</div>
       <p style="margin:0 0 6px">Questions to look at again:</p><ol class="sum">${miss.map(qi=>`<li>${esc(Q[qi].prompt)} <button type="button" data-s="${Q[qi].topic}">Show me</button></li>`).join('')}</ol>`:'<p>Every question correct. Nice work!</p>'}</div>`;
     box.querySelectorAll('button[data-s]').forEach(b=>b.addEventListener('click',()=>jump(+b.dataset.s)));
+    box.querySelector('.rvq').insertAdjacentHTML('beforeend','<p style="margin-top:12px">Finished the Extension too? <button type="button" class="cardBtn go">📋 My results card</button></p>');
     save(); return;
   }
   const qi=RV.order[RV.i], q=Q[qi], st=RV.ans[qi];
@@ -1691,7 +1723,7 @@ const EXT=[
    {q:'In Figure 1, the TTX trace rises past −55 mV, but no action potential happens. Which explanation best connects the data to the model?',o:['The voltage reaches −55 mV, but blocked Na⁺ channels let no Na⁺ in, so the membrane can\'t depolarize','TTX raises the threshold to 0 mV, so the bump never gets high enough to set off a full action potential','TTX opens the K⁺ channels early, so K⁺ leaving cancels the stimulus before an AP can get started','The bump is too brief: an AP only fires if the hillock stays above −55 mV for a full millisecond'],a:0,x:'Reaching −55 mV only matters because it lets Na⁺ rush in. With the Na⁺ channels plugged, no Na⁺ enters, so there is no depolarization. The bump is just a graded potential that leaks away.',go:3},
    {q:'With TTX, the voltage-gated K⁺ channels never open after the stimulus. Why?',o:['TTX blocks the K⁺ channels as well, since both channel types share the same plugging site','K⁺ channels only open after the pump runs, and the pump stays off while TTX is present','They open at the +30 mV peak, and without Na⁺ flowing in, the membrane never gets there','K⁺ channels open at −55 mV, but the stimulus fades before the hillock can reach that level'],a:2,x:'Each step depends on the one before it. No Na⁺ influx means no peak, and no peak means the K⁺ channels never get their signal to open.',go:4},
    {q:'A scientist claims: "If we make the stimulus strong enough, we can still get an action potential with TTX." Evaluate this claim.',o:['Supported: by the all-or-none principle, any stimulus that passes threshold must fire a full AP','Not supported: an AP needs Na⁺ to rush in, and no stimulus can push Na⁺ through a plugged channel','Supported: a stronger stimulus works in the relative refractory period, and TTX works the same way','Not supported: TTX raises the threshold to +30 mV, which is higher than any stimulus can reach'],a:1,x:'All-or-none is about whether threshold opens the Na⁺ channels, not about stimulus strength alone. With the channels blocked, the "all" response can never start, so the claim isn\'t supported.',go:2},
-   {q:'People who eat badly prepared pufferfish can lose the ability to move or even breathe. Using the model, what is the best explanation?',o:['Their neurons fire nonstop because the Na⁺ channels stay open, so the muscles lock up and can\'t relax','Their muscles run out of ATP because TTX blocks the pump, so they can\'t contract even when signaled','Their neurons get stuck in the relative refractory period, so only the strongest signals get through','Their neurons can\'t fire action potentials, so the signals telling muscles to contract are never sent'],a:3,x:'TTX stops action potentials from starting at all. Movement and breathing depend on neurons sending APs, so the signals simply stop. (How the signal travels and reaches a muscle comes later in the unit.)',},
+   {q:'People who eat badly prepared pufferfish can lose the ability to move or even breathe. Using the model, what is the best explanation?',o:['Their neurons fire nonstop because the Na⁺ channels stay open, so the muscles lock up and can\'t relax','Their muscles run out of ATP because TTX blocks the pump, so they can\'t contract even when signaled','Their neurons get stuck in the relative refractory period, so only the strongest signals get through','Their neurons can\'t fire action potentials, so the signals telling muscles to contract are never sent'],a:3,x:'TTX stops action potentials from starting at all. Movement and breathing depend on neurons sending APs, so the signals simply stop. (How the signal travels and reaches a muscle comes later in the unit.)',go:3},
    {q:'TTX blocks Na⁺ channels in every neuron it reaches, both afferent and efferent. Which set of symptoms best fits?',o:['Paralysis only, because sensory neurons use their receptors instead of Na⁺ channels to send their signals','Numbness only, because motor neurons use the Na⁺/K⁺ pump instead of Na⁺ channels to fire their APs','Numbness and paralysis: afferent signals can\'t reach the CNS, and somatic commands can\'t reach muscle','Only heart-rate and digestion changes, because TTX acts on the autonomic division of the PNS alone'],a:2,x:'Afferent and efferent neurons both rely on voltage-gated Na⁺ channels to fire. With TTX, information can\'t travel in toward the CNS (numbness), and commands can\'t travel out to skeletal muscle through the somatic division (paralysis).',go:3},
    {q:'You don\'t think about breathing, but the diaphragm is a skeletal muscle. Which division carries the commands to it, and why can TTX stop breathing?',o:['Somatic division: its efferent neurons can\'t fire APs, so the diaphragm gets no command to contract','Parasympathetic division: TTX overstimulates it, so the diaphragm stays relaxed and can\'t contract','Afferent division: TTX blocks the signals from the diaphragm, so the CNS stops sending any commands','Sympathetic division: TTX makes its neurons fire nonstop, so the diaphragm locks up in a cramp'],a:0,x:'Skeletal muscles, the diaphragm included, are controlled by the somatic division, even when the control is automatic. Those efferent neurons need Na⁺ influx at the axon hillock to fire, so with TTX the "arrow" to the diaphragm goes silent.',go:3}]},
  {short:'Case 2 · K⁺ blocker',kick:'CASE 2 · A K⁺ CHANNEL BLOCKER',title:'Slowing repolarization',
@@ -1703,7 +1735,7 @@ const EXT=[
    {q:'Why does the rising phase look normal with TEA?',o:['TEA speeds up the Na⁺ channels, which makes up for the K⁺ channels it blocks during the rise','The rise is caused by K⁺ flowing in, and TEA keeps that K⁺ from leaking back out of the cell','The pump drives the rising phase, and TEA leaves the pump working at its normal rate','Depolarization is Na⁺ rushing in through Na⁺ channels, and TEA only blocks the K⁺ channels'],a:3,x:'The rising phase is Na⁺ rushing in. TEA only blocks K⁺ channels, so everything up to the peak happens normally.',go:3},
    {q:'Why does the TEA trace have almost no undershoot?',o:['The Na⁺ channels never reset with TEA, so the membrane stays stuck above −70 mV after the AP','The slow K⁺ channels cause the undershoot by letting extra K⁺ out, and TEA blocks those channels','The pump moves extra Na⁺ out during the fall, which cancels out the undershoot almost completely','TEA lets Cl⁻ flow in during the fall, which keeps the membrane from dropping below rest'],a:1,x:'Hyperpolarization is caused by the K⁺ channels\' slow closing. Take away those channels and you take away the undershoot.',go:5},
    {q:'Predict how TEA changes how many action potentials the neuron can fire per second.',o:['Fewer: each AP lasts longer, so the Na⁺ channels reset later and the absolute refractory period grows','More: with no undershoot there\'s no relative refractory period, so the neuron can fire again much sooner','The same: refractory periods are set by the pump, and TEA doesn\'t change how the pump works','More: K⁺ can\'t leave the cell, so the membrane stays close to threshold in between each AP'],a:0,x:'The Na⁺ channels can\'t reset until the membrane gets back to −70 mV. With slow repolarization that takes much longer, so the absolute refractory period stretches out and fewer APs fit into each second.',go:4},
-   {q:'Compare Case 1 and Case 2. Which conclusion is best supported by both figures?',o:['K⁺ channels are needed to start an AP, and Na⁺ channels are needed to end it quickly','Both toxins stop the AP from starting, but TTX stops it at a lower voltage than TEA','Na⁺ channels are needed to start an AP, and K⁺ channels are needed to end it quickly','Both toxins change only the undershoot, so neither affects how an AP starts or ends'],a:2,x:'Blocking Na⁺ channels (TTX) prevents the AP entirely. Blocking K⁺ channels (TEA) leaves the start alone but wrecks the quick return to rest. Each protein owns a different part of the curve.',},
+   {q:'Compare Case 1 and Case 2. Which conclusion is best supported by both figures?',o:['K⁺ channels are needed to start an AP, and Na⁺ channels are needed to end it quickly','Both toxins stop the AP from starting, but TTX stops it at a lower voltage than TEA','Na⁺ channels are needed to start an AP, and K⁺ channels are needed to end it quickly','Both toxins change only the undershoot, so neither affects how an AP starts or ends'],a:2,x:'Blocking Na⁺ channels (TTX) prevents the AP entirely. Blocking K⁺ channels (TEA) leaves the start alone but wrecks the quick return to rest. Each protein owns a different part of the curve.',go:3},
    {q:'A strong, steady touch makes a sensory (afferent) neuron fire many APs in a row toward the CNS. With TEA on that neuron, how would the information reaching the control center change?',o:['More APs per second, because with no undershoot the neuron is ready to fire again much sooner','No change, because TEA only affects the efferent neurons that carry commands to muscles','No APs at all, because blocking K⁺ channels stops the AP from starting, just like TTX','Fewer APs per second, because each AP lasts longer and the Na⁺ channels take longer to reset'],a:3,x:'TEA stretches out each AP, so the Na⁺ channels stay inactivated longer and the absolute refractory period grows. Fewer APs fit into each second, so the control center gets a slower stream of information, even though every AP is still full size.',go:4}]},
  {short:'Case 3 · Pump stopped',kick:'CASE 3 · STOPPING THE PUMP',title:'What happens without the Na⁺/K⁺ pump?',
   brief:`<p><b>Background.</b> Ouabain, a plant toxin, blocks the Na⁺/K⁺ ATPase pump. Running out of ATP (as when blood flow to the brain stops during a stroke) has a similar effect.</p>
@@ -1714,7 +1746,7 @@ const EXT=[
    {q:'Why are the action potentials normal right after the pump is blocked?',o:['The pump only works during depolarization, so blocking it doesn\'t matter right away','Each AP moves only a tiny fraction of the ions, so the gradients are still there at first','Ouabain needs several minutes of steady ATP use before it can actually start blocking the pump','The K⁺ channels take over the pump\'s job and restore the gradients after each AP'],a:1,x:'The gradients are like a full battery. One AP uses a tiny bit of it, so the channels keep working normally at first even with no pump recharging it.',go:6},
    {q:'After about 20 minutes without the pump, the neuron stops firing action potentials. What is the best explanation?',o:['The K⁺ channels wear out after thousands of APs, so the membrane can\'t repolarize','The threshold slowly rises toward +30 mV, so the same stimulus can no longer reach it','Na⁺ leaks in and K⁺ leaks out with no pump to reverse it, so the gradients run down','Without the pump, the Na⁺ channels run out of ATP, so they can no longer open at all'],a:2,x:'Each AP depends on Na⁺ rushing in and K⁺ rushing out, and that only happens because of the gradients. With no pump to recharge them, the gradients run down like a battery, until the neuron can no longer fire.',go:6},
    {q:'A classmate says, "The pump is what repolarizes the membrane after every AP." Use Figure 3 to evaluate this claim.',o:['Not supported: right after the pump is blocked, APs still repolarize, so K⁺ channels do it','Supported: once the pump is blocked, the APs stop repolarizing, so the pump does the job','Supported: the resting potential rises without the pump, so the pump causes repolarization','Not supported: the pump only runs between APs, so it can\'t be working during repolarization'],a:0,x:'If the pump repolarized each AP, the 0-minute trace would get stuck at the top. It doesn\'t, so repolarization must come from the K⁺ channels. The pump\'s job is long-term: keeping the gradients charged.',go:4},
-   {q:'During a stroke, neurons lose their blood supply and soon run low on ATP. Predict what happens to their ability to fire, and why.',o:['They stop firing instantly, because every single AP uses ATP directly to open its gated channels','They keep firing for a while, then fail: without ATP the pump stops and the gradients run down','They fire more and more easily forever, because rest keeps getting closer to threshold','Nothing changes, because APs depend only on voltage-gated channels and never on ATP'],a:1,x:'APs run on the gradients, and the gradients are maintained by ATP. Without ATP, firing continues briefly and then fails as the gradients run down. This is one reason brain tissue is damaged so quickly in a stroke.',},
+   {q:'During a stroke, neurons lose their blood supply and soon run low on ATP. Predict what happens to their ability to fire, and why.',o:['They stop firing instantly, because every single AP uses ATP directly to open its gated channels','They keep firing for a while, then fail: without ATP the pump stops and the gradients run down','They fire more and more easily forever, because rest keeps getting closer to threshold','Nothing changes, because APs depend only on voltage-gated channels and never on ATP'],a:1,x:'APs run on the gradients, and the gradients are maintained by ATP. Without ATP, firing continues briefly and then fails as the gradients run down. This is one reason brain tissue is damaged so quickly in a stroke.',go:6},
    {q:'In a stroke, blood flow stops to part of the brain, while the receptors and muscles elsewhere are fine. Which part of the response to a stimulus fails first, and why?',o:['The receptors fail first, because they need blood flow from the brain to detect changes','The effectors fail first, because muscles need the brain\'s pumps to keep contracting','Nothing fails, because the PNS can integrate all of the information without help from the CNS','Integration in the CNS: brain neurons lose ATP, their gradients fade, and they stop firing'],a:3,x:'Receptors may still detect the stimulus and the effectors could still respond, but the CNS neurons that integrate the information run out of ATP. Without working pumps their gradients run down, they stop firing, and the receptor-to-effector chain breaks in the middle.',go:6},
    {q:'Glial cells, such as satellite cells in the PNS, help keep the fluid around neurons stable. Without working pumps, K⁺ that leaves during each AP builds up outside. How does that connect to Figure 3?',o:['The K⁺ buildup shrinks the K⁺ gradient, which helps explain why rest becomes less negative','The K⁺ buildup makes the resting potential more negative, which is why the APs stop','K⁺ outside the cell has no effect on the resting potential, so it doesn\'t connect to Figure 3','The K⁺ buildup raises the threshold, which is why the same stimulus stops working'],a:0,x:'With more K⁺ outside, less K⁺ leaks out at rest, so the inside stays more positive. That matches the rising resting potential in Figure 3, and it\'s why keeping the fluid around neurons stable (homeostasis) matters so much.',go:1}]},
  {short:'Case 5 · The whole system',kick:'CASE 5 · WHAT ARE THE ARROWS?',title:'The action potential in the whole nervous system',
@@ -1795,13 +1827,81 @@ function renderExt(){
   $('#exQ').innerHTML=`<div class="exprog"><span>${C.short} · question ${exI+1} of ${C.qs.length}</span><span>Score ${score} of ${total}</span></div>
     <h3>${esc(r.q)}</h3><div class="rvo">${r.o.map((o,k)=>{ let c=''; if(st){ if(k===r.a) c='right'; else if(k===st.pick) c='wrong'; } return `<button type="button" data-k="${k}" class="${c}" ${st?'disabled':''}><b>${'ABCD'[k]}</b>${esc(o)}</button>`; }).join('')}</div>
     ${st?`<div class="rvx ${st.ok?'':'no'}"><p><b>${st.ok?'Correct!':'Not quite.'}</b> ${esc(r.x)}</p><button type="button" class="jmp1">▶ See Step ${r.go} in the model</button></div>`:''}
-    <div class="exnav"><button type="button" id="exBack" ${exC===0&&exI===0?'disabled':''}>◀ Back</button><button type="button" class="go" id="exNext">${last?'Start over':exI===C.qs.length-1?'Next case ▶':'Next ▶'}</button></div>`;
+    <div class="exnav"><button type="button" id="exBack" ${exC===0&&exI===0?'disabled':''}>◀ Back</button><span style="display:flex;gap:8px">${last?'<button type="button" class="cardBtn go">📋 My results card</button>':''}<button type="button" class="${last?'':'go'}" id="exNext">${last?'Start over':exI===C.qs.length-1?'Next case ▶':'Next ▶'}</button></span></div>`;
   $('#exQ').querySelectorAll('.rvo button').forEach(b=>b.addEventListener('click',()=>{ if(exA[key]) return; const k=+b.dataset.k; exA[key]={pick:k,ok:k===r.a}; renderExt(); }));
   const jb=$('#exQ').querySelector('.jmp1'); if(jb) jb.addEventListener('click',()=>jump(r.go));
   $('#exBack').addEventListener('click',()=>{ if(exI>0) exI--; else if(exC>0){ exC--; exI=EXT[exC].qs.length-1; } renderExt(); });
   $('#exNext').addEventListener('click',()=>{ if(last){ exC=0; exI=0; exA={}; } else if(exI<C.qs.length-1) exI++; else { exC++; exI=0; } renderExt(); $('#secE').scrollTop=0; });
   save();
 }
+
+/* =====================================================================
+   RESULTS CARD: overall score plus strengths and weaknesses by topic
+===================================================================== */
+const TOPICS=[
+  {k:'rest',n:'Resting potential & gradients',go:()=>jump(1),gl:'Step 1'},
+  {k:'thr', n:'Threshold & all-or-none',go:()=>jump(2),gl:'Step 2'},
+  {k:'dep', n:'Depolarization (Na⁺ channels)',go:()=>jump(3),gl:'Step 3'},
+  {k:'rep', n:'Repolarization (K⁺ channels)',go:()=>jump(4),gl:'Step 4'},
+  {k:'ref', n:'Undershoot & refractory periods',go:()=>setTab('F'),gl:'Refractory periods'},
+  {k:'pump',n:'The Na⁺/K⁺ pump',go:()=>jump(6),gl:'Step 6'},
+  {k:'sys', n:'Connections to the nervous system',go:()=>{ setTab('E'); exC=EXT.findIndex(c=>c.sys); exI=0; renderExt(); },gl:'Case 5'}];
+// one topic per Extension question, in the order the questions appear
+const EXT_TOPIC={
+  'Case 1 · Na⁺ blocker':['dep','rep','thr','sys','sys','sys'],
+  'Case 2 · K⁺ blocker':['dep','ref','ref','rep','ref'],
+  'Case 3 · Pump stopped':['pump','pump','rep','pump','sys','rest'],
+  'Case 4 · What-if lab':['rest','thr','dep','thr'],
+  'Case 5 · The whole system':['thr','sys','ref','rest','sys','sys'],
+  'Case 6 · Seizures':['rest','ref','rest','ref','dep','sys']};
+const RV_TOPIC=['','rest','thr','dep','rep','ref','pump'];
+function cardData(){
+  const T={}; TOPICS.forEach(t=>T[t.k]={...t,ok:0,done:0,total:0});
+  const add=(k,a)=>{ const t=T[k]; t.total++; if(a){ t.done++; if(a.ok) t.ok++; } };
+  Q.forEach((q,i)=>add(q.ref!=null?'ref':RV_TOPIC[q.topic], RV.ans[i]));
+  EXT.forEach((c,ci)=>c.qs.forEach((_,j)=>add((EXT_TOPIC[c.short]||[])[j]||'sys', exA[ci+'-'+j])));
+  const rvOk=Object.values(RV.ans).filter(a=>a&&a.ok).length, rvDone=Object.values(RV.ans).filter(Boolean).length;
+  const exTot=EXT.reduce((a,c)=>a+c.qs.length,0), exOk=Object.values(exA).filter(a=>a&&a.ok).length, exDone=Object.values(exA).filter(Boolean).length;
+  return {T, rv:[rvOk,rvDone,Q.length], ex:[exOk,exDone,exTot]};
+}
+function level(t){ if(t.done<2) return ['n','Not enough answers']; const p=t.ok/t.done; return p>=0.8?['g','Strength']:p>=0.6?['y','Developing']:['r','Review this']; }
+const BARC={g:'#1f9d61',y:'#e0b400',r:'#d64545',n:'#b7c0cc'};
+let cardName='', cardPer='';
+try{ const cv=JSON.parse(localStorage.getItem('action-potential-card')||'{}'); cardName=cv.n||''; cardPer=cv.p||''; }catch(e){}
+function renderCardHead(){
+  const el=$('#rcName'); if(!el) return;
+  el.textContent=cardName.trim()||'Type your name above before you take a screenshot'; el.classList.toggle('empty',!cardName.trim());
+  $('#rcPer').textContent=cardPer.trim()?'Period '+cardPer.trim()+' · ':'';
+}
+function renderCard(){
+  const d=cardData(), all=d.rv[2]+d.ex[2], ok=d.rv[0]+d.ex[0], done=d.rv[1]+d.ex[1], pct=Math.round(ok/all*100);
+  const when=new Date().toLocaleString([], {dateStyle:'medium', timeStyle:'short'});
+  const rows=TOPICS.map(t0=>{ const t=d.T[t0.k], [c,l]=level(t), p=t.done?t.ok/t.done:0;
+    return `<tr><td class="n">${t.n}</td><td><div class="rcbar"><i style="width:${t.done?Math.max(4,p*100):0}%;background:${BARC[c]}"></i></div></td><td class="s">${t.ok} of ${t.done}</td><td><span class="chip ${c}">${l}</span></td></tr>`; }).join('');
+  const weak=TOPICS.map(t0=>d.T[t0.k]).filter(t=>t.done>=2).map(t=>({t,p:t.ok/t.done,c:level(t)[0]}));
+  let focus=weak.filter(w=>w.c==='r'); if(!focus.length) focus=weak.filter(w=>w.c==='y'); focus.sort((a,b)=>a.p-b.p);
+  const unfinished=TOPICS.map(t0=>d.T[t0.k]).filter(t=>t.done<2);
+  $('#cardBody').innerHTML=`<div class="rc" id="rcSheet">
+    <div class="rchead"><div><div class="rckick">THE ACTION POTENTIAL · RESULTS CARD</div><div class="rcname" id="rcName"></div><div class="rcmeta"><span id="rcPer"></span>${esc(when)}</div></div>
+      <div class="rcbig"><b>${pct}%</b><small>${ok} of ${all} correct</small></div></div>
+    <div class="rcscores"><span>Review: <b>${d.rv[0]} of ${d.rv[2]}</b></span><span>Extension: <b>${d.ex[0]} of ${d.ex[2]}</b></span><span>Answered: <b>${done} of ${all}</b></span></div>
+    ${done<all?`<div class="rcwarn"><b>Not finished:</b> ${all-done} question${all-done===1?'':'s'} still unanswered${d.rv[1]<d.rv[2]?' (Review tab: '+(d.rv[2]-d.rv[1])+')':''}${d.ex[1]<d.ex[2]?' (Extension: '+(d.ex[2]-d.ex[1])+')':''}. Unanswered questions count as not correct.</div>`:''}
+    <table class="rctopics" aria-label="Score by topic">${rows}</table>
+    <div class="rcrev">${focus.length?`<p><b>Before the assessment, review:</b></p>${focus.map(w=>`<button type="button" data-k="${w.t.k}">${w.t.n} → ${w.t.gl}</button>`).join('')}`:weak.length?'<p><b>No weak spots so far.</b> To stay sharp, run the Review tab again in a new order.</p>':''}
+      ${unfinished.length&&done<all?`<p style="color:var(--soft);font-size:13.5px">Answer more questions to rate: ${unfinished.map(t=>t.n).join(', ')}.</p>`:''}</div>
+    <div class="rcfoot">Strength = 80% or more · Developing = 60–79% · Review this = below 60% · each topic counts questions from both the Review and Extension tabs</div>
+  </div>`;
+  $('#cardBody').querySelectorAll('.rcrev button[data-k]').forEach(b=>b.addEventListener('click',()=>{ $('#cardModal').hidden=true; TOPICS.find(t=>t.k===b.dataset.k).go(); }));
+  renderCardHead();
+}
+function openCard(){ $('#cardName').value=cardName; $('#cardPer').value=cardPer; renderCard(); $('#cardModal').hidden=false; (cardName?$('#cardClose'):$('#cardName')).focus(); }
+const saveCardId=()=>{ try{ localStorage.setItem('action-potential-card', JSON.stringify({n:cardName,p:cardPer})); }catch(e){} };
+$('#cardName').addEventListener('input',e=>{ cardName=e.target.value; renderCardHead(); saveCardId(); });
+$('#cardPer').addEventListener('input',e=>{ cardPer=e.target.value; renderCardHead(); saveCardId(); });
+document.addEventListener('click',e=>{ if(e.target.closest('.cardBtn')) openCard(); });
+$('#cardClose').addEventListener('click',()=>{ $('#cardModal').hidden=true; });
+$('#cardModal').addEventListener('click',e=>{ if(e.target===$('#cardModal')) $('#cardModal').hidden=true; });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') $('#cardModal').hidden=true; });
 
 /* =====================================================================
    KEY & TIPS
